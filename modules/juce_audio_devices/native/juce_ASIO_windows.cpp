@@ -55,6 +55,18 @@ using ASIOInteger = typename ASIOFirstOutputArgument<decltype (&IASIO::getChanne
 */
 #define JUCE_ASIOCALLBACK __cdecl
 
+template <typename>
+struct ASIOCallbackArgumentTypes;
+
+template <typename Return, typename First, typename Second, typename... Arguments>
+struct ASIOCallbackArgumentTypes<Return (JUCE_ASIOCALLBACK*)(First, Second, Arguments...)>
+{
+    using FirstArgument = First;
+    using SecondArgument = Second;
+};
+
+using ASIOCallbackBoolean = typename ASIOCallbackArgumentTypes<decltype (ASIOCallbacks::bufferSwitch)>::SecondArgument;
+
 //==============================================================================
 namespace ASIODebugging
 {
@@ -1365,7 +1377,7 @@ private:
             asioObject->outputReady();
     }
 
-    long asioMessagesCallback (long selector, long value)
+    ASIOInteger asioMessagesCallback (ASIOInteger selector, ASIOInteger value)
     {
         switch (selector)
         {
@@ -1393,7 +1405,7 @@ private:
     template <int deviceIndex>
     struct ASIOCallbackFunctions
     {
-        static ASIOTime* JUCE_ASIOCALLBACK bufferSwitchTimeInfoCallback (ASIOTime*, long index, long)
+        static ASIOTime* JUCE_ASIOCALLBACK bufferSwitchTimeInfoCallback (ASIOTime*, ASIOInteger index, ASIOCallbackBoolean)
         {
             if (auto* d = currentASIODev[deviceIndex])
                 d->callback (index);
@@ -1401,13 +1413,13 @@ private:
             return {};
         }
 
-        static void JUCE_ASIOCALLBACK bufferSwitchCallback (long index, long)
+        static void JUCE_ASIOCALLBACK bufferSwitchCallback (ASIOInteger index, ASIOCallbackBoolean)
         {
             if (auto* d = currentASIODev[deviceIndex])
                 d->callback (index);
         }
 
-        static long JUCE_ASIOCALLBACK asioMessagesCallback (long selector, long value, void*, double*)
+        static ASIOInteger JUCE_ASIOCALLBACK asioMessagesCallback (ASIOInteger selector, ASIOInteger value, void*, double*)
         {
             if (auto* d = currentASIODev[deviceIndex])
                 return d->asioMessagesCallback (selector, value);
